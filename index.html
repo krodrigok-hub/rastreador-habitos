@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rastreador de Hábitos - @kobs_rodrigo</title>
+    <!-- PWA Meta Tags & Inline SVG App Icon -->
+    <meta name="theme-color" content="#0038A8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Hábitos">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230038A8'/%3E%3Ccircle cx='50' cy='50' r='32' fill='none' stroke='%23ffffff' stroke-width='8' stroke-dasharray='155 46' stroke-linecap='round' transform='rotate(-90 50 50)'/%3E%3Ccircle cx='50' cy='50' r='16' fill='none' stroke='%2393c5fd' stroke-width='6' stroke-dasharray='76 26' stroke-linecap='round' transform='rotate(-90 50 50)'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230038A8'/%3E%3Ccircle cx='50' cy='50' r='32' fill='none' stroke='%23ffffff' stroke-width='8' stroke-dasharray='155 46' stroke-linecap='round' transform='rotate(-90 50 50)'/%3E%3Ccircle cx='50' cy='50' r='16' fill='none' stroke='%2393c5fd' stroke-width='6' stroke-dasharray='76 26' stroke-linecap='round' transform='rotate(-90 50 50)'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        royal: {
+                            50: '#eef4ff',
+                            100: '#d9e6ff',
+                            200: '#bccfff',
+                            500: '#1d56d8',
+                            600: '#0038A8',
+                            700: '#002c85',
+                            800: '#0A2540',
+                            900: '#06182c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7fb;
+            color: #0A2540;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Mandala SVG Cell Animations */
+        .mandala-cell {
+            cursor: pointer;
+            transition: fill 0.18s ease, stroke-width 0.15s ease, opacity 0.2s ease, transform 0.15s ease;
+            transform-origin: center;
+        }
+        .mandala-cell:hover {
+            filter: brightness(0.92);
+            stroke: #0A2540;
+            stroke-width: 1.5px;
+        }
+        .mandala-cell.dimmed {
+            opacity: 0.22;
+        }
+        .mandala-cell.highlighted {
+            opacity: 1;
+            stroke: #0A2540;
+            stroke-width: 1.2px;
+        }
+
+        /* Custom Tooltip */
+        #mandala-tooltip {
+            pointer-events: none;
+            transition: opacity 0.12s ease, transform 0.12s ease;
+            z-index: 50;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #eef2f6;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Print / Export PDF Styling */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #view-mandala {
+                display: block !important;
+            }
+            #view-today, #view-settings {
+                display: none !important;
+            }
+            .print-shadow-none {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+            .print-layout {
+                display: grid !important;
+                grid-template-columns: 1.35fr 1fr !important;
+                gap: 1rem !important;
+                align-items: start !important;
+            }
+            header {
+                background: #0038A8 !important;
+                color: #ffffff !important;
+                padding: 12px 20px !important;
+                border-radius: 8px !important;
+                margin-bottom: 12px !important;
+            }
+            .container-main {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            @page {
+                size: landscape;
+                margin: 1cm;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Tooltip Flutuante da Mandala -->
+    <div id="mandala-tooltip" class="fixed opacity-0 bg-royal-800 text-white text-xs rounded-lg px-3 py-2 shadow-xl border border-royal-600/40">
+        <div id="tooltip-habit" class="font-bold text-sm"></div>
+        <div id="tooltip-day" class="text-royal-100 mt-0.5"></div>
+        <div id="tooltip-schedule" class="text-[11px] mt-0.5"></div>
+        <div id="tooltip-status" class="mt-1 font-medium"></div>
+    </div>
+
+    <!-- Cabeçalho Elegante -->
+    <header class="bg-gradient-to-r from-royal-800 via-royal-600 to-royal-800 text-white shadow-lg">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <!-- Marca & Título -->
+            <div class="flex items-center justify-between lg:justify-start gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/25 shadow-inner">
+                        <i class="fa-solid fa-bullseye text-xl text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">Rastreador de Hábitos</h1>
+                        <p class="text-xs sm:text-sm text-royal-100 font-medium flex items-center gap-1.5">
+                            <i class="fa-brands fa-instagram text-xs"></i>
+                            <span>@kobs_rodrigo</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seletor de Mês/Ano -->
+            <div class="flex items-center justify-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-1.5 self-start sm:self-center">
+                <button id="btn-prev-month" title="Mês anterior" class="w-9 h-9 rounded-lg hover:bg-white/20 transition flex items-center justify-center text-white active:scale-95">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="px-4 text-center min-w-[150px]">
+                    <div id="header-month-label" class="font-bold text-base tracking-wide uppercase">DEZ / 2026</div>
+                    <div id="header-days-count" class="text-[11px] text-royal-100">31 dias</div>
+                </div>
+                <button id="btn-next-month" title="Próximo mês" class="w-9 h-9 rounded-lg hover:bg-white/20 transition flex items-center justify-center text-white active:scale-95">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+
+            <!-- Resumo Rápido + Ações -->
+            <div class="flex flex-wrap items-center gap-3 justify-between lg:justify-end">
+                <div class="flex items-center gap-4 bg-royal-900/50 border border-white/15 rounded-xl px-4 py-2">
+                    <div class="text-center">
+                        <div class="text-[10px] uppercase tracking-wider text-royal-100 font-semibold">Concluído</div>
+                        <div id="summary-percent" class="text-lg font-extrabold text-white">0%</div>
+                    </div>
+                    <div class="w-px h-7 bg-white/20"></div>
+                    <div class="text-center">
+                        <div class="text-[10px] uppercase tracking-wider text-royal-100 font-semibold">Dias Ativos</div>
+                        <div id="summary-active-days" class="text-lg font-extrabold text-emerald-300">0</div>
+                    </div>
+                    <div class="w-px h-7 bg-white/20"></div>
+                    <div class="text-center">
+                        <div class="text-[10px] uppercase tracking-wider text-royal-100 font-semibold">Restantes</div>
+                        <div id="summary-days-left" class="text-lg font-extrabold text-sky-300">0</div>
+                    </div>
+                </div>
+
+                <!-- Botões de Ação -->
+                <div class="flex items-center gap-2 no-print">
+                    <button id="btn-open-habits-modal" class="px-3 py-2 rounded-xl bg-white text-royal-800 hover:bg-royal-50 font-semibold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5 active:scale-95">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span class="hidden sm:inline">Hábitos</span>
+                    </button>
+                    <button id="btn-print" title="Imprimir ou Salvar PDF" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 active:scale-95">
+                        <i class="fa-solid fa-print"></i>
+                        <span class="hidden sm:inline">PDF</span>
+                    </button>
+                    <button id="btn-clear-month" title="Limpar marcações do mês atual" class="px-3 py-2 rounded-xl bg-rose-500/80 hover:bg-rose-500 border border-rose-300/30 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 active:scale-95">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span class="hidden sm:inline">Limpar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navegação por Abas (Mobile & Desktop) -->
+    <nav class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30 no-print">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center justify-center sm:justify-start gap-2 sm:gap-4 overflow-x-auto">
+            <button data-tab="today" class="nav-tab-btn px-4 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-circle-check"></i>
+                <span>Hoje (Check-in)</span>
+            </button>
+            <button data-tab="mandala" class="nav-tab-btn px-4 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-circle-notch"></i>
+                <span>Mandala & Metas</span>
+            </button>
+            <button data-tab="settings" class="nav-tab-btn px-4 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-sliders"></i>
+                <span>Configurações</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Conteúdo Principal -->
+    <main class="container-main flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+        <!-- =========================================================
+             ABA 1: HOJE (CHECK-IN MOBILE-FIRST)
+        ========================================================== -->
+        <section id="view-today" class="hidden space-y-5">
+            <!-- Banner Compacto da Frase do Dia -->
+            <div class="bg-gradient-to-r from-royal-50 via-white to-royal-50 border border-royal-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-royal-600 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <i class="fa-solid fa-quote-left text-sm"></i>
+                    </div>
+                    <div>
+                        <p id="banner-quote-text" class="text-sm sm:text-base font-semibold text-royal-800 italic leading-snug"></p>
+                        <p id="banner-quote-author" class="text-xs font-bold text-royal-600 mt-1"></p>
+                    </div>
+                </div>
+                <button id="btn-open-quote-modal" class="self-start sm:self-center text-xs font-bold text-royal-700 bg-royal-100/80 hover:bg-royal-100 px-3 py-1.5 rounded-lg transition whitespace-nowrap">
+                    <i class="fa-solid fa-shuffle mr-1"></i> Outra frase
+                </button>
+            </div>
+
+            <!-- Cabeçalho do Check-in de Hoje -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200/80 p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-lg sm:text-xl font-extrabold text-royal-800" id="today-date-label">Hoje</h2>
+                            <span id="today-schedule-pill" class="hidden text-xs font-bold px-2.5 py-1 rounded-full"></span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Toque nos cartões para registrar seus hábitos do dia. Tudo sincroniza com a Mandala e as Metas!</p>
+                    </div>
+                    <div class="flex items-center gap-3 bg-royal-50 border border-royal-100 rounded-xl px-4 py-2 self-start sm:self-center">
+                        <div class="text-right">
+                            <div class="text-[10px] font-bold uppercase text-royal-600">Progresso Hoje</div>
+                            <div id="today-progress-text" class="text-base font-extrabold text-royal-800">0 / 8</div>
+                        </div>
+                        <div class="w-10 h-10 rounded-full bg-white border-2 border-royal-600 flex items-center justify-center text-xs font-extrabold text-royal-800" id="today-progress-pct">0%</div>
+                    </div>
+                </div>
+
+                <!-- Lista de Cartões Grandes para Polegar -->
+                <div id="today-habits-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-5">
+                    <!-- Gerado via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             ABA 2: MANDALA & METAS
+        ========================================================== -->
+        <section id="view-mandala" class="block">
+            <div class="print-layout grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+                <!-- COLUNA ESQUERDA/CENTRO: MANDALA DE HÁBITOS -->
+                <div class="xl:col-span-7 bg-white rounded-2xl shadow-md border border-slate-200/80 p-4 sm:p-6 print-shadow-none">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-royal-800 flex items-center gap-2">
+                                <i class="fa-solid fa-circle-notch text-royal-600"></i>
+                                Mandala de Hábitos
+                            </h2>
+                            <p class="text-xs text-slate-500">Clique nas células para marcar/desmarcar. Hábitos com unidade (ex: km) abrem entrada rápida.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div id="schedule-legend-pills" class="hidden flex items-center gap-1.5 text-[10px] font-bold">
+                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Trabalho</span>
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Folga</span>
+                            </div>
+                            <button id="btn-reset-highlight" class="hidden no-print text-xs font-semibold text-royal-600 hover:text-royal-800 bg-royal-50 px-3 py-1.5 rounded-lg transition self-start sm:self-center">
+                                <i class="fa-solid fa-eye mr-1"></i> Mostrar todos
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Container Responsivo: Legenda + Mandala SVG -->
+                    <div class="flex flex-col md:flex-row items-center md:items-start gap-4">
+                        <!-- Legenda Lateral dos Hábitos -->
+                        <div class="w-full md:w-60 flex-shrink-0 order-2 md:order-1">
+                            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 px-1 flex items-center justify-between">
+                                <span>Hábitos & Sequência</span>
+                                <span>Total</span>
+                            </div>
+                            <ul id="habits-legend-list" class="space-y-1.5">
+                                <!-- Gerado via JS -->
+                            </ul>
+                            <p class="mt-4 text-[11px] text-slate-400 px-1 italic no-print">
+                                * A numeração (1..8) acompanha os anéis de fora para dentro.
+                            </p>
+                        </div>
+
+                        <!-- Área da Mandala SVG -->
+                        <div class="w-full flex-1 flex justify-center items-center order-1 md:order-2">
+                            <div class="relative w-full max-w-[540px] aspect-square">
+                                <svg id="mandala-svg" viewBox="0 0 600 600" class="w-full h-full select-none"></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COLUNA DIREITA: TABELA DE METAS DO MÊS -->
+                <div class="xl:col-span-5 bg-white rounded-2xl shadow-md border border-slate-200/80 overflow-hidden print-shadow-none flex flex-col">
+                    <!-- Cabeçalho da Tabela de Metas -->
+                    <div class="bg-gradient-to-r from-royal-600 to-royal-800 text-white px-5 py-4 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-trophy text-amber-300 text-lg"></i>
+                            <h2 class="font-extrabold tracking-wide uppercase text-base sm:text-lg italic">Meta Mês</h2>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="font-bold uppercase text-sm tracking-wider opacity-90">QNT / Progresso</span>
+                            <button id="btn-add-goal" class="no-print bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 active:scale-95">
+                                <i class="fa-solid fa-plus"></i> Nova
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Metas -->
+                    <div class="divide-y divide-slate-100" id="goals-list">
+                        <!-- Gerado via JS -->
+                    </div>
+
+                    <!-- Rodapé da Tabela de Metas -->
+                    <div class="bg-slate-50 px-5 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span id="goals-summary-text" class="font-medium">0 de 0 metas concluídas</span>
+                        <span id="goals-days-left-text" class="text-slate-400 font-medium"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             ABA 3: CONFIGURAÇÕES (ESCALA PERSONALIZADA & BACKUP JSON)
+        ========================================================== -->
+        <section id="view-settings" class="hidden max-w-4xl mx-auto space-y-6 no-print">
+            <!-- Cartão: Escala de Trabalho Personalizável -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200/80 p-5 sm:p-6">
+                <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i class="fa-solid fa-calendar-days text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-extrabold text-royal-800">Escala de Trabalho Personalizável</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Destaque os dias de Trabalho e Folga no anel externo da Mandala e no Check-in de Hoje.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Padrão da Escala</label>
+                        <select id="schedule-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-royal-600 text-sm font-medium">
+                            <option value="none">Sem destaque de escala (padrão neutro)</option>
+                            <option value="comercial">Comercial (Seg–Sex Trabalho / Sáb–Dom Folga)</option>
+                            <option value="4x2">Escala 4x2 (4 dias trabalho, 2 folga)</option>
+                            <option value="12x36">Escala 12x36 (1 dia sim, 1 dia não)</option>
+                            <option value="custom">Personalizada (definir ciclo X / Y)</option>
+                        </select>
+                    </div>
+
+                    <div id="schedule-start-group" class="hidden">
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Data de início do 1º dia de trabalho</label>
+                        <input type="date" id="schedule-start-date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-royal-600 text-sm font-medium">
+                    </div>
+                </div>
+
+                <div id="schedule-custom-group" class="hidden grid grid-cols-2 gap-4 mt-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Dias de Trabalho (X)</label>
+                        <input type="number" id="schedule-work-days" min="1" max="30" value="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-royal-600 text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Dias de Folga (Y)</label>
+                        <input type="number" id="schedule-off-days" min="1" max="30" value="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-royal-600 text-sm font-medium">
+                    </div>
+                </div>
+
+                <div class="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                    <div id="schedule-preview-pill" class="text-xs font-semibold text-slate-600">
+                        Nenhum destaque ativo no momento.
+                    </div>
+                    <button id="btn-save-schedule" class="px-5 py-2.5 rounded-xl bg-royal-600 hover:bg-royal-700 text-white font-bold text-sm shadow transition active:scale-95">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i> Salvar Escala
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cartão: Backup e Restauração (JSON) -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200/80 p-5 sm:p-6">
+                <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+                    <div class="w-10 h-10 rounded-xl bg-royal-100 text-royal-700 flex items-center justify-center">
+                        <i class="fa-solid fa-cloud-arrow-down text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-extrabold text-royal-800">Backup & Restauração (JSON)</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Exporte todos os seus meses, hábitos, metas e escala para não perder nada ou passar entre celular e notebook.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+                    <button id="btn-export-backup" class="p-4 rounded-2xl border-2 border-royal-100 bg-royal-50/50 hover:bg-royal-50 hover:border-royal-300 transition text-left flex items-center gap-4 active:scale-[0.98]">
+                        <div class="w-12 h-12 rounded-xl bg-royal-600 text-white flex items-center justify-center flex-shrink-0">
+                            <i class="fa-solid fa-download text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-royal-800 text-sm sm:text-base">Exportar Backup</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Baixar arquivo `.json` com tudo salvo</div>
+                        </div>
+                    </button>
+
+                    <label class="p-4 rounded-2xl border-2 border-emerald-100 bg-emerald-50/50 hover:bg-emerald-50 hover:border-emerald-300 transition text-left flex items-center gap-4 cursor-pointer active:scale-[0.98]">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center flex-shrink-0">
+                            <i class="fa-solid fa-upload text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-emerald-900 text-sm sm:text-base">Importar Backup</div>
+                            <div class="text-xs text-slate-500 mt-0.5">Restaurar arquivo `.json` existente</div>
+                        </div>
+                        <input type="file" id="input-import-backup" accept="application/json,.json" class="hidden">
+                    </label>
+                </div>
+
+                <div id="backup-feedback" class="hidden mt-4 px-4 py-3 rounded-xl text-sm font-semibold"></div>
+            </div>
+        </section>
+
+        <!-- Citação Motivacional -->
+        <footer class="mt-8 mb-4 text-center px-4">
+            <blockquote class="max-w-3xl mx-auto">
+                <p class="text-sm sm:text-base font-bold text-royal-600 italic leading-relaxed">
+                    "Nós somos aquilo que fazemos repetidamente. Excelência, então, não é um modo de agir, mas um hábito."
+                </p>
+                <footer class="text-xs sm:text-sm font-semibold text-royal-800 mt-1">
+                    — Aristóteles
+                </footer>
+            </blockquote>
+            <p class="text-[11px] text-slate-400 mt-3 no-print">
+                Rastreador de Hábitos Interativo • Inspirado no modelo @kobs_rodrigo • Dados salvos localmente no seu navegador
+            </p>
+        </footer>
+    </main>
+
+    <!-- MODAL: FRASE MOTIVACIONAL DO DIA -->
+    <div id="modal-quote" class="fixed inset-0 bg-royal-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl shadow-2xl border border-royal-100 w-full max-w-md overflow-hidden text-center">
+            <div class="bg-gradient-to-br from-royal-800 via-royal-600 to-royal-700 text-white px-6 py-7">
+                <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-sun text-amber-300 text-xl"></i>
+                </div>
+                <div class="text-[11px] uppercase tracking-widest font-bold text-royal-100">Inspiração do Dia</div>
+                <p id="modal-quote-text" class="mt-4 text-lg font-bold leading-relaxed italic"></p>
+                <p id="modal-quote-author" class="mt-3 text-xs font-semibold text-royal-100"></p>
+            </div>
+            <div class="p-5 flex items-center justify-center gap-3 bg-white">
+                <button id="btn-next-quote" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-shuffle"></i> Ver outra frase
+                </button>
+                <button id="btn-start-day" class="px-5 py-2.5 rounded-xl bg-royal-600 hover:bg-royal-700 text-white font-bold text-sm shadow transition">
+                    Começar o dia
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ENTRADA RÁPIDA DE VALOR (EX: KM DE BICICLETA) -->
+    <div id="modal-value" class="fixed inset-0 bg-royal-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden">
+            <div class="bg-royal-800 text-white px-5 py-4 flex items-center justify-between">
+                <h3 id="value-modal-title" class="font-bold text-base">Registrar valor</h3>
+                <button id="btn-close-value-modal" class="w-8 h-8 rounded-lg hover:bg-white/20 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="form-value" class="p-5 space-y-4">
+                <p id="value-modal-subtitle" class="text-xs text-slate-500"></p>
+                <div>
+                    <label id="value-modal-label" class="block text-xs font-bold uppercase text-slate-500 mb-1">Quantidade</label>
+                    <input type="number" id="value-modal-input" min="0" step="any" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-royal-600 text-lg font-extrabold text-royal-800 text-center">
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <button type="button" id="btn-remove-value" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition">
+                        Desmarcar dia
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btn-cancel-value" class="px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold text-sm transition">Cancelar</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-royal-600 hover:bg-royal-700 text-white font-bold text-sm shadow transition">Salvar</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EDITAR HÁBITOS -->
+    <div id="modal-habits" class="fixed inset-0 bg-royal-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-royal-800 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-sliders"></i> Gerenciar Hábitos
+                </h3>
+                <button id="btn-close-habits-modal" class="w-8 h-8 rounded-lg hover:bg-white/20 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="px-5 pt-3 text-xs text-slate-500">
+                Defina uma <b>Unidade</b> (ex: <code>km</code>) se quiser que o app pergunte a quantidade ao marcar cada dia.
+            </div>
+            <div class="p-5 overflow-y-auto flex-1 space-y-3" id="habits-editor-list">
+                <!-- Gerado via JS -->
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <button id="btn-add-habit-row" class="px-3.5 py-2 rounded-xl bg-royal-50 text-royal-700 hover:bg-royal-100 font-semibold text-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i> Adicionar Hábito
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="btn-cancel-habits" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200/70 font-semibold text-sm transition">Cancelar</button>
+                    <button id="btn-save-habits" class="px-4 py-2 rounded-xl bg-royal-600 hover:bg-royal-700 text-white font-semibold text-sm shadow transition">Salvar Alterações</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADICIONAR / EDITAR META -->
+    <div id="modal-goal" class="fixed inset-0 bg-royal-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="bg-royal-800 text-white px-5 py-4 flex items-center justify-between">
+                <h3 id="modal-goal-title" class="font-bold text-base">Nova Meta</h3>
+                <button id="btn-close-goal-modal" class="w-8 h-8 rounded-lg hover:bg-white/20 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="form-goal" class="p-5 space-y-4">
+                <input type="hidden" id="goal-edit-id">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nome da Meta</label>
+                    <input type="text" id="goal-input-name" required placeholder="Ex: Livros, Bicicleta, Cursos..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-royal-600 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Alvo (QNT)</label>
+                        <input type="number" id="goal-input-target" required min="1" step="any" placeholder="Ex: 100" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-royal-600 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Unidade (opcional)</label>
+                        <input type="text" id="goal-input-unit" placeholder="Ex: km, h, x" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-royal-600 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Vincular a um Hábito da Mandala (automático)</label>
+                    <select id="goal-input-habit" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-royal-600 text-sm">
+                        <option value="">Sem vínculo (controle manual)</option>
+                    </select>
+                </div>
+                <div id="goal-manual-current-group">
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Progresso Atual (manual)</label>
+                    <input type="number" id="goal-input-current" min="0" step="any" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-royal-600 text-sm">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" id="btn-cancel-goal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold text-sm transition">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-royal-600 hover:bg-royal-700 text-white font-semibold text-sm shadow transition">Salvar Meta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRMAÇÃO CUSTOMIZADA (SEM confirm()/alert()) -->
+    <div id="modal-confirm" class="fixed inset-0 bg-royal-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirm-title" class="font-bold text-lg text-royal-800">Confirmar ação</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 mt-1 mb-5"></p>
+            <div class="flex items-center justify-center gap-3">
+                <button id="btn-confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Cancelar</button>
+                <button id="btn-confirm-ok" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================
+         * RASTREADOR DE HÁBITOS - @kobs_rodrigo (v2 Mobile/PWA)
+         * Persistência em localStorage + Mandala SVG Interativa
+         * + Check-in de Hoje + Escala Personalizada + Backup JSON
+         * =====================================================
+         */
+
+        const STORAGE_KEY = 'kobs_habit_tracker_v1';
+        const QUOTE_DATE_KEY = 'kobs_quote_last_date';
+
+        const MONTH_NAMES = [
+            'JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN',
+            'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'
+        ];
+
+        const DAILY_QUOTES = [
+            { text: 'Nós somos aquilo que fazemos repetidamente. Excelência, então, não é um modo de agir, mas um hábito.', author: 'Aristóteles' },
+            { text: 'Não é o que fazemos de vez em quando que molda nossa vida, mas o que fazemos consistentemente.', author: 'Tony Robbins' },
+            { text: 'A disciplina é a ponte entre metas e realizações.', author: 'Jim Rohn' },
+            { text: 'Pequenos progressos diários somam resultados extraordinários.', author: 'Anônimo' },
+            { text: 'Primeiro formamos nossos hábitos; depois nossos hábitos nos formam.', author: 'John Dryden' },
+            { text: 'Você tem poder sobre sua mente — não sobre eventos externos. Perceba isso, e encontrará força.', author: 'Marco Aurélio' },
+            { text: 'A sorte favorece a mente preparada e o esforço constante.', author: 'Sêneca' },
+            { text: 'Não espere por motivação para agir. A ação cria motivação.', author: 'James Clear' },
+            { text: 'Um dia de cada vez, um hábito de cada vez, você constrói quem deseja ser.', author: 'Anônimo' },
+            { text: 'Quem conquista a si mesmo é mais forte do que quem conquista uma cidade.', author: 'Provérbio Antigo' },
+            { text: 'O segredo de seguir em frente é começar.', author: 'Mark Twain' },
+            { text: 'Faça hoje o que os outros não querem fazer para viver amanhã o que os outros não podem viver.', author: 'Anônimo' }
+        ];
+
+        // Hábitos iniciais baseados no PDF de referência
+        const DEFAULT_HABITS = [
+            { id: 'h1', name: 'Dicção', color: '#0038A8', unit: '' },
+            { id: 'h2', name: 'Ensaio Palestra', color: '#2563EB', unit: '' },
+            { id: 'h3', name: 'Leitura', color: '#0284C7', unit: '' },
+            { id: 'h4', name: 'Post Instagram', color: '#4F46E5', unit: '' },
+            { id: 'h5', name: 'Cursos', color: '#7C3AED', unit: '' },
+            { id: 'h6', name: 'Funcional', color: '#0D9488', unit: '' },
+            { id: 'h7', name: 'Academia', color: '#059669', unit: '' },
+            { id: 'h8', name: 'Bicicleta', color: '#0891B2', unit: 'km' }
+        ];
+
+        // Metas iniciais baseadas no PDF de referência (com vínculo opcional aos hábitos)
+        const DEFAULT_GOALS = [
+            { id: 'g1', name: 'Livros', target: 1, current: 0, unit: '', habitId: '' },
+            { id: 'g2', name: 'Cursos', target: 4, current: 0, unit: '', habitId: 'h5' },
+            { id: 'g3', name: 'Seguidores', target: 50, current: 0, unit: '', habitId: '' },
+            { id: 'g4', name: 'Dicção Treino', target: 20, current: 0, unit: '', habitId: 'h1' },
+            { id: 'g5', name: 'Academia', target: 10, current: 0, unit: '', habitId: 'h7' },
+            { id: 'g6', name: 'Funcional', target: 8, current: 0, unit: '', habitId: 'h6' },
+            { id: 'g7', name: 'Bicicleta', target: 100, current: 0, unit: 'km', habitId: 'h8' },
+            { id: 'g8', name: 'Palestra Ensaio', target: 10, current: 0, unit: '', habitId: 'h2' }
+        ];
+
+        const nowDate = new Date();
+
+        // Estado da Aplicação
+        let state = {
+            year: nowDate.getFullYear(),
+            month: nowDate.getMonth(),
+            habits: [],
+            // checks[monthKey][habitId][dayNumber] = true | number (ex: km)
+            checks: {},
+            // goalsByMonth[monthKey] = [ { id, name, target, current, unit, habitId } ]
+            goalsByMonth: {},
+            // Configuração de escala personalizável
+            schedule: {
+                type: 'none', // 'none' | 'comercial' | '4x2' | '12x36' | 'custom'
+                workDays: 4,
+                offDays: 2,
+                startDate: nowDate.toISOString().slice(0, 10)
+            }
+        };
+
+        let activeTab = window.innerWidth < 768 ? 'today' : 'mandala';
+        let highlightedHabitId = null;
+        let confirmCallback = null;
+        let currentQuoteIndex = 0;
+        let valueModalContext = null; // { habitId, day }
+
+        // Utilitários de Data
+        function getMonthKey(year = state.year, month = state.month) {
+            return `${year}-${String(month + 1).padStart(2, '0')}`;
+        }
+
+        function getDaysInMonth(year = state.year, month = state.month) {
+            return new Date(year, month + 1, 0).getDate();
+        }
+
+        function getMonthLabel(year = state.year, month = state.month) {
+            return `${MONTH_NAMES[month]} / ${year}`;
+        }
+
+        function getTodayIso() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getDaysRemainingInMonth(year = state.year, month = state.month) {
+            const total = getDaysInMonth(year, month);
+            const today = new Date();
+            if (year === today.getFullYear() && month === today.getMonth()) {
+                return Math.max(0, total - today.getDate());
+            }
+            if (year > today.getFullYear() || (year === today.getFullYear() && month > today.getMonth())) {
+                return total;
+            }
+            return 0;
+        }
+
+        // Persistência em localStorage
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.year = typeof parsed.year === 'number' ? parsed.year : nowDate.getFullYear();
+                    state.month = typeof parsed.month === 'number' ? parsed.month : nowDate.getMonth();
+                    state.habits = Array.isArray(parsed.habits) && parsed.habits.length
+                        ? parsed.habits.map(h => ({ unit: '', ...h }))
+                        : structuredClone(DEFAULT_HABITS);
+                    state.checks = parsed.checks || {};
+                    state.goalsByMonth = parsed.goalsByMonth || {};
+                    if (parsed.schedule) {
+                        state.schedule = {
+                            type: parsed.schedule.type || 'none',
+                            workDays: Number(parsed.schedule.workDays) || 4,
+                            offDays: Number(parsed.schedule.offDays) || 2,
+                            startDate: parsed.schedule.startDate || getTodayIso()
+                        };
+                    }
+                } else {
+                    state.habits = structuredClone(DEFAULT_HABITS);
+                }
+            } catch (e) {
+                console.error('Erro ao carregar localStorage:', e);
+                state.habits = structuredClone(DEFAULT_HABITS);
+            }
+            ensureCurrentMonthGoals();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('Erro ao salvar localStorage:', e);
+            }
+        }
+
+        function ensureCurrentMonthGoals() {
+            const key = getMonthKey();
+            if (!state.goalsByMonth[key]) {
+                state.goalsByMonth[key] = structuredClone(DEFAULT_GOALS).map(g => ({
+                    ...g,
+                    id: `${g.id}_${Date.now()}_${Math.floor(Math.random() * 1000)}`
+                }));
+            }
+        }
+
+        // =====================================================
+        // ESCALA DE TRABALHO PERSONALIZÁVEL
+        // Retorna 'work' | 'off' | null
+        // =====================================================
+        function getDayScheduleStatus(year, month, day) {
+            const sch = state.schedule;
+            if (!sch || sch.type === 'none') return null;
+
+            const targetDate = new Date(year, month, day);
+            targetDate.setHours(0, 0, 0, 0);
+
+            if (sch.type === 'comercial') {
+                const dow = targetDate.getDay(); // 0=Dom, 6=Sab
+                return (dow === 0 || dow === 6) ? 'off' : 'work';
+            }
+
+            let workDays = 4;
+            let offDays = 2;
+            if (sch.type === '4x2') {
+                workDays = 4; offDays = 2;
+            } else if (sch.type === '12x36') {
+                workDays = 1; offDays = 1;
+            } else if (sch.type === 'custom') {
+                workDays = Math.max(1, Number(sch.workDays) || 1);
+                offDays = Math.max(1, Number(sch.offDays) || 1);
+            }
+
+            const parts = (sch.startDate || getTodayIso()).split('-').map(Number);
+            const startDate = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+            startDate.setHours(0, 0, 0, 0);
+
+            const diffDays = Math.round((targetDate - startDate) / (1000 * 60 * 60 * 24));
+            const cycle = workDays + offDays;
+            const mod = ((diffDays % cycle) + cycle) % cycle;
+            return mod < workDays ? 'work' : 'off';
+        }
+
+        // Utilitários de Geometria SVG (Coordenadas Polares)
+        function polarToCartesian(cx, cy, radius, angleDeg) {
+            const angleRad = (angleDeg - 90) * Math.PI / 180.0;
+            return {
+                x: cx + (radius * Math.cos(angleRad)),
+                y: cy + (radius * Math.sin(angleRad))
+            };
+        }
+
+        function describeRingSlice(cx, cy, innerRadius, outerRadius, startAngle, endAngle) {
+            const outerStart = polarToCartesian(cx, cy, outerRadius, endAngle);
+            const outerEnd = polarToCartesian(cx, cy, outerRadius, startAngle);
+            const innerStart = polarToCartesian(cx, cy, innerRadius, endAngle);
+            const innerEnd = polarToCartesian(cx, cy, innerRadius, startAngle);
+            const largeArcFlag = (endAngle - startAngle) <= 180 ? '0' : '1';
+
+            return [
+                'M', outerStart.x, outerStart.y,
+                'A', outerRadius, outerRadius, 0, largeArcFlag, 0, outerEnd.x, outerEnd.y,
+                'L', innerEnd.x, innerEnd.y,
+                'A', innerRadius, innerRadius, 0, largeArcFlag, 1, innerStart.x, innerStart.y,
+                'Z'
+            ].join(' ');
+        }
+
+        // =====================================================
+        // CÉLULAS, VALORES E STREAKS
+        // =====================================================
+        function getCellRawValue(habitId, day, year = state.year, month = state.month) {
+            const key = getMonthKey(year, month);
+            return (state.checks[key] && state.checks[key][habitId]) ? state.checks[key][habitId][day] : undefined;
+        }
+
+        function isCellChecked(habitId, day, year = state.year, month = state.month) {
+            const val = getCellRawValue(habitId, day, year, month);
+            return val === true || (typeof val === 'number' && val > 0);
+        }
+
+        function setCellValue(habitId, day, value, year = state.year, month = state.month) {
+            const key = getMonthKey(year, month);
+            if (!state.checks[key]) state.checks[key] = {};
+            if (!state.checks[key][habitId]) state.checks[key][habitId] = {};
+
+            if (value === null || value === false || value === 0 || value === undefined) {
+                delete state.checks[key][habitId][day];
+            } else {
+                state.checks[key][habitId][day] = value;
+            }
+            saveState();
+            renderAll();
+        }
+
+        function handleCellClick(habitId, day, year = state.year, month = state.month) {
+            const habit = state.habits.find(h => h.id === habitId);
+            if (!habit) return;
+
+            if (habit.unit && habit.unit.trim() !== '') {
+                openValueModal(habit, day, year, month);
+            } else {
+                const currently = isCellChecked(habitId, day, year, month);
+                setCellValue(habitId, day, !currently, year, month);
+            }
+        }
+
+        // Sequência atual (Streak) no mês selecionado
+        function getHabitStreak(habitId) {
+            const days = getDaysInMonth();
+            const today = new Date();
+            const isCurrentMonth = (state.year === today.getFullYear() && state.month === today.getMonth());
+            let startDay = isCurrentMonth ? today.getDate() : days;
+
+            // Se hoje ainda não foi marcado, começa a contar de ontem
+            if (isCurrentMonth && !isCellChecked(habitId, startDay)) {
+                startDay--;
+            }
+
+            let streak = 0;
+            for (let d = startDay; d >= 1; d--) {
+                if (isCellChecked(habitId, d)) {
+                    streak++;
+                } else {
+                    break;
+                }
+            }
+            return streak;
+        }
+
+        // Calcula o progresso automático de uma meta vinculada a um hábito
+        function getGoalCurrentValue(goal) {
+            if (!goal.habitId) {
+                return Math.max(0, Number(goal.current) || 0);
+            }
+            const key = getMonthKey();
+            const days = getDaysInMonth();
+            const hData = (state.checks[key] && state.checks[key][goal.habitId]) ? state.checks[key][goal.habitId] : {};
+            let total = 0;
+            for (let d = 1; d <= days; d++) {
+                const val = hData[d];
+                if (typeof val === 'number') {
+                    total += val;
+                } else if (val === true) {
+                    total += 1;
+                }
+            }
+            return Number.isInteger(total) ? total : Number(total.toFixed(1));
+        }
+
+        // Estatísticas do Mês
+        function getMonthStats() {
+            const key = getMonthKey();
+            const days = getDaysInMonth();
+            const monthChecks = state.checks[key] || {};
+            const habitCounts = {};
+            const habitSums = {};
+            const habitStreaks = {};
+            const activeDaysSet = new Set();
+            let totalChecks = 0;
+
+            state.habits.forEach(h => {
+                let count = 0;
+                let sum = 0;
+                const hData = monthChecks[h.id] || {};
+                for (let d = 1; d <= days; d++) {
+                    const v = hData[d];
+                    if (v === true || (typeof v === 'number' && v > 0)) {
+                        count++;
+                        totalChecks++;
+                        activeDaysSet.add(d);
+                        sum += (typeof v === 'number') ? v : 1;
+                    }
+                }
+                habitCounts[h.id] = count;
+                habitSums[h.id] = Number.isInteger(sum) ? sum : Number(sum.toFixed(1));
+                habitStreaks[h.id] = getHabitStreak(h.id);
+            });
+
+            const maxPossible = state.habits.length * days;
+            const percent = maxPossible > 0 ? Math.round((totalChecks / maxPossible) * 100) : 0;
+
+            return {
+                days,
+                daysLeft: getDaysRemainingInMonth(),
+                totalChecks,
+                activeDays: activeDaysSet.size,
+                maxPossible,
+                percent,
+                habitCounts,
+                habitSums,
+                habitStreaks
+            };
+        }
+
+        // =====================================================
+        // RENDERIZAÇÃO
+        // =====================================================
+        function switchTab(tabName) {
+            activeTab = tabName;
+            document.getElementById('view-today').classList.toggle('hidden', tabName !== 'today');
+            document.getElementById('view-mandala').classList.toggle('hidden', tabName !== 'mandala');
+            document.getElementById('view-settings').classList.toggle('hidden', tabName !== 'settings');
+
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tabName;
+                btn.className = `nav-tab-btn px-4 py-3 text-sm font-bold border-b-2 transition flex items-center gap-2 whitespace-nowrap ${
+                    isActive
+                        ? 'border-royal-600 text-royal-700'
+                        : 'border-transparent text-slate-500 hover:text-royal-600'
+                }`;
+            });
+        }
+
+        function renderHeader(stats) {
+            document.getElementById('header-month-label').textContent = getMonthLabel();
+            document.getElementById('header-days-count').textContent = `${stats.days} dias`;
+            document.getElementById('summary-percent').textContent = `${stats.percent}%`;
+            document.getElementById('summary-active-days').textContent = `${stats.activeDays}/${stats.days}`;
+            document.getElementById('summary-days-left').textContent = `${stats.daysLeft}d`;
+        }
+
+        function renderTodayView(stats) {
+            const today = new Date();
+            const tYear = today.getFullYear();
+            const tMonth = today.getMonth();
+            const tDay = today.getDate();
+
+            const dateStr = today.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+            document.getElementById('today-date-label').textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+
+            const schStatus = getDayScheduleStatus(tYear, tMonth, tDay);
+            const pill = document.getElementById('today-schedule-pill');
+            if (schStatus === 'work') {
+                pill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+                pill.innerHTML = '<i class="fa-solid fa-briefcase mr-1"></i> Dia de Trabalho';
+                pill.classList.remove('hidden');
+            } else if (schStatus === 'off') {
+                pill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+                pill.innerHTML = '<i class="fa-solid fa-mug-hot mr-1"></i> Dia de Folga';
+                pill.classList.remove('hidden');
+            } else {
+                pill.classList.add('hidden');
+            }
+
+            const grid = document.getElementById('today-habits-grid');
+            grid.innerHTML = '';
+
+            let doneToday = 0;
+
+            state.habits.forEach((habit, idx) => {
+                const rawVal = getCellRawValue(habit.id, tDay, tYear, tMonth);
+                const checked = rawVal === true || (typeof rawVal === 'number' && rawVal > 0);
+                if (checked) doneToday++;
+                const streak = stats.habitStreaks[habit.id] || 0;
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `w-full p-4 rounded-2xl border-2 text-left transition flex items-center justify-between gap-3 active:scale-[0.98] shadow-sm ${
+                    checked
+                        ? 'bg-emerald-50/70 border-emerald-400'
+                        : 'bg-white border-slate-200 hover:border-royal-300'
+                }`;
+
+                const valueBadge = (habit.unit && typeof rawVal === 'number' && rawVal > 0)
+                    ? `<span class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-royal-600 text-white">${rawVal} ${escapeHtml(habit.unit)}</span>`
+                    : '';
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div class="w-11 h-11 rounded-xl text-white font-extrabold flex items-center justify-center flex-shrink-0 shadow-sm text-base" style="background-color: ${habit.color}">
+                            ${idx + 1}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-royal-800 text-base truncate flex items-center gap-2">
+                                <span>${escapeHtml(habit.name)}</span>
+                                ${valueBadge}
+                            </div>
+                            <div class="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
+                                ${streak > 0 ? `<span class="font-bold text-amber-600"><i class="fa-solid fa-fire mr-0.5"></i> ${streak}d seguidos</span>` : '<span>Comece sua sequência</span>'}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition ${
+                        checked
+                            ? 'bg-emerald-500 border-emerald-500 text-white'
+                            : 'bg-slate-50 border-slate-300 text-transparent'
+                    }">
+                        <i class="fa-solid fa-check text-base"></i>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => handleCellClick(habit.id, tDay, tYear, tMonth));
+                grid.appendChild(card);
+            });
+
+            const total = state.habits.length;
+            const pct = total > 0 ? Math.round((doneToday / total) * 100) : 0;
+            document.getElementById('today-progress-text').textContent = `${doneToday} / ${total}`;
+            document.getElementById('today-progress-pct').textContent = `${pct}%`;
+        }
+
+        function renderLegend(stats) {
+            const listEl = document.getElementById('habits-legend-list');
+            listEl.innerHTML = '';
+
+            document.getElementById('btn-reset-highlight').classList.toggle('hidden', !highlightedHabitId);
+
+            state.habits.forEach((habit, idx) => {
+                const count = stats.habitCounts[habit.id] || 0;
+                const streak = stats.habitStreaks[habit.id] || 0;
+                const isHighlighted = highlightedHabitId === habit.id;
+                const isDimmed = highlightedHabitId && !isHighlighted;
+
+                const li = document.createElement('li');
+                li.className = `flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl cursor-pointer transition border ${
+                    isHighlighted
+                        ? 'bg-royal-50 border-royal-300 shadow-sm'
+                        : 'bg-white hover:bg-slate-50 border-slate-100'
+                } ${isDimmed ? 'opacity-45' : 'opacity-100'}`;
+
+                li.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-5 h-5 rounded-md text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0 shadow-sm" style="background-color: ${habit.color}">
+                            ${idx + 1}
+                        </span>
+                        <div class="min-w-0">
+                            <div class="text-xs sm:text-sm font-semibold text-royal-800 truncate">${escapeHtml(habit.name)}</div>
+                            ${streak > 0 ? `<div class="text-[10px] font-bold text-amber-600"><i class="fa-solid fa-fire"></i> ${streak}d</div>` : ''}
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 flex-shrink-0">
+                        ${habit.unit ? `${stats.habitSums[habit.id]}${escapeHtml(habit.unit)}` : `${count}/${stats.days}`}
+                    </span>
+                `;
+
+                li.addEventListener('click', () => {
+                    highlightedHabitId = (highlightedHabitId === habit.id) ? null : habit.id;
+                    renderAll();
+                });
+
+                listEl.appendChild(li);
+            });
+        }
+
+        function renderMandala(stats) {
+            const svg = document.getElementById('mandala-svg');
+            const SVG_NS = 'http://www.w3.org/2000/svg';
+            svg.innerHTML = '';
+
+            const showScheduleLegend = state.schedule && state.schedule.type !== 'none';
+            document.getElementById('schedule-legend-pills').classList.toggle('hidden', !showScheduleLegend);
+
+            const cx = 300;
+            const cy = 300;
+            const days = stats.days;
+            const habitCount = Math.max(1, state.habits.length);
+
+            const startOffset = 0;
+            const totalSweep = 278;
+            const stepAngle = totalSweep / days;
+
+            const innerCoreRadius = 74;
+            const outerMaxRadius = 256;
+            const ringThickness = (outerMaxRadius - innerCoreRadius) / habitCount;
+
+            const tooltip = document.getElementById('mandala-tooltip');
+            const tooltipHabit = document.getElementById('tooltip-habit');
+            const tooltipDay = document.getElementById('tooltip-day');
+            const tooltipSchedule = document.getElementById('tooltip-schedule');
+            const tooltipStatus = document.getElementById('tooltip-status');
+
+            // Anéis de fora para dentro
+            state.habits.forEach((habit, hIndex) => {
+                const rOuter = outerMaxRadius - (hIndex * ringThickness);
+                const rInner = rOuter - ringThickness;
+
+                for (let day = 1; day <= days; day++) {
+                    const aStart = startOffset + (day - 1) * stepAngle;
+                    const aEnd = aStart + stepAngle;
+                    const rawVal = getCellRawValue(habit.id, day);
+                    const checked = rawVal === true || (typeof rawVal === 'number' && rawVal > 0);
+                    const schStatus = getDayScheduleStatus(state.year, state.month, day);
+
+                    const path = document.createElementNS(SVG_NS, 'path');
+                    path.setAttribute('d', describeRingSlice(cx, cy, rInner, rOuter, aStart, aEnd));
+                    path.setAttribute('fill', checked ? habit.color : '#f8fafc');
+                    path.setAttribute('stroke', checked ? '#ffffff' : '#cbd5e1');
+                    path.setAttribute('stroke-width', '0.9');
+
+                    let classes = 'mandala-cell';
+                    if (highlightedHabitId) {
+                        classes += (highlightedHabitId === habit.id) ? ' highlighted' : ' dimmed';
+                    }
+                    path.setAttribute('class', classes);
+
+                    path.addEventListener('click', () => handleCellClick(habit.id, day));
+
+                    path.addEventListener('mouseenter', () => {
+                        tooltipHabit.textContent = `${hIndex + 1}. ${habit.name}`;
+                        tooltipDay.textContent = `Dia ${day} de ${getMonthLabel()}`;
+                        if (schStatus === 'work') {
+                            tooltipSchedule.textContent = 'Dia de Trabalho';
+                            tooltipSchedule.className = 'text-[11px] font-bold text-amber-300 mt-0.5';
+                        } else if (schStatus === 'off') {
+                            tooltipSchedule.textContent = 'Dia de Folga';
+                            tooltipSchedule.className = 'text-[11px] font-bold text-emerald-300 mt-0.5';
+                        } else {
+                            tooltipSchedule.textContent = '';
+                        }
+                        if (checked) {
+                            const extra = (typeof rawVal === 'number' && habit.unit) ? ` (${rawVal} ${habit.unit})` : '';
+                            tooltipStatus.textContent = `✓ Concluído${extra}`;
+                            tooltipStatus.className = 'mt-1 font-semibold text-emerald-300';
+                        } else {
+                            tooltipStatus.textContent = '○ Pendente (clique para marcar)';
+                            tooltipStatus.className = 'mt-1 font-semibold text-slate-300';
+                        }
+                        tooltip.style.opacity = '1';
+                    });
+
+                    path.addEventListener('mousemove', (e) => {
+                        const x = e.clientX + 14;
+                        const y = e.clientY + 14;
+                        const maxX = window.innerWidth - 220;
+                        const maxY = window.innerHeight - 110;
+                        tooltip.style.left = `${Math.min(x, maxX)}px`;
+                        tooltip.style.top = `${Math.min(y, maxY)}px`;
+                    });
+
+                    path.addEventListener('mouseleave', () => {
+                        tooltip.style.opacity = '0';
+                    });
+
+                    svg.appendChild(path);
+                }
+            });
+
+            // Números dos dias + destaque sutil da Escala
+            for (let day = 1; day <= days; day++) {
+                const midAngle = startOffset + (day - 0.5) * stepAngle;
+                const pos = polarToCartesian(cx, cy, outerMaxRadius + 20, midAngle);
+                const schStatus = getDayScheduleStatus(state.year, state.month, day);
+
+                if (schStatus) {
+                    const bgCircle = document.createElementNS(SVG_NS, 'circle');
+                    bgCircle.setAttribute('cx', pos.x);
+                    bgCircle.setAttribute('cy', pos.y);
+                    bgCircle.setAttribute('r', '10.5');
+                    bgCircle.setAttribute('fill', schStatus === 'work' ? '#fef3c7' : '#d1fae5');
+                    bgCircle.setAttribute('stroke', schStatus === 'work' ? '#f59e0b' : '#10b981');
+                    bgCircle.setAttribute('stroke-width', '0.9');
+                    svg.appendChild(bgCircle);
+                }
+
+                const text = document.createElementNS(SVG_NS, 'text');
+                text.setAttribute('x', pos.x);
+                text.setAttribute('y', pos.y);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('dominant-baseline', 'central');
+                text.setAttribute('font-size', '10.5');
+                text.setAttribute('font-weight', '700');
+                text.setAttribute('fill', schStatus === 'work' ? '#92400e' : (schStatus === 'off' ? '#065f46' : '#0A2540'));
+                text.textContent = day;
+                svg.appendChild(text);
+            }
+
+            // Linhas guia na abertura
+            if (state.habits.length <= 10) {
+                state.habits.forEach((habit, hIndex) => {
+                    const rMid = outerMaxRadius - (hIndex * ringThickness) - (ringThickness / 2);
+                    const yPos = cy - rMid;
+                    const line = document.createElementNS(SVG_NS, 'line');
+                    line.setAttribute('x1', cx - 175);
+                    line.setAttribute('y1', yPos);
+                    line.setAttribute('x2', cx - 2);
+                    line.setAttribute('y2', yPos);
+                    line.setAttribute('stroke', highlightedHabitId === habit.id ? habit.color : '#cbd5e1');
+                    line.setAttribute('stroke-width', highlightedHabitId === habit.id ? '2' : '1');
+                    line.setAttribute('stroke-dasharray', '3,3');
+                    svg.appendChild(line);
+
+                    const label = document.createElementNS(SVG_NS, 'text');
+                    label.setAttribute('x', cx - 182);
+                    label.setAttribute('y', yPos);
+                    label.setAttribute('text-anchor', 'end');
+                    label.setAttribute('dominant-baseline', 'central');
+                    label.setAttribute('font-size', '10.5');
+                    label.setAttribute('font-weight', '800');
+                    label.setAttribute('fill', habit.color);
+                    label.textContent = `${hIndex + 1}`;
+                    svg.appendChild(label);
+                });
+            }
+
+            // Badge Central
+            const coreBg = document.createElementNS(SVG_NS, 'circle');
+            coreBg.setAttribute('cx', cx);
+            coreBg.setAttribute('cy', cy);
+            coreBg.setAttribute('r', innerCoreRadius - 8);
+            coreBg.setAttribute('fill', '#eef4ff');
+            coreBg.setAttribute('stroke', '#0038A8');
+            coreBg.setAttribute('stroke-width', '2');
+            svg.appendChild(coreBg);
+
+            const pillRect = document.createElementNS(SVG_NS, 'rect');
+            pillRect.setAttribute('x', cx - 50);
+            pillRect.setAttribute('y', cy - 28);
+            pillRect.setAttribute('width', 100);
+            pillRect.setAttribute('height', 26);
+            pillRect.setAttribute('rx', 8);
+            pillRect.setAttribute('fill', '#0038A8');
+            svg.appendChild(pillRect);
+
+            const monthText = document.createElementNS(SVG_NS, 'text');
+            monthText.setAttribute('x', cx);
+            monthText.setAttribute('y', cy - 15);
+            monthText.setAttribute('text-anchor', 'middle');
+            monthText.setAttribute('dominant-baseline', 'central');
+            monthText.setAttribute('font-size', '12.5');
+            monthText.setAttribute('font-weight', '800');
+            monthText.setAttribute('fill', '#ffffff');
+            monthText.textContent = getMonthLabel();
+            svg.appendChild(monthText);
+
+            const progressText = document.createElementNS(SVG_NS, 'text');
+            progressText.setAttribute('x', cx);
+            progressText.setAttribute('y', cy + 16);
+            progressText.setAttribute('text-anchor', 'middle');
+            progressText.setAttribute('dominant-baseline', 'central');
+            progressText.setAttribute('font-size', '20');
+            progressText.setAttribute('font-weight', '800');
+            progressText.setAttribute('fill', '#0A2540');
+            progressText.textContent = `${stats.percent}%`;
+            svg.appendChild(progressText);
+
+            const subText = document.createElementNS(SVG_NS, 'text');
+            subText.setAttribute('x', cx);
+            subText.setAttribute('y', cy + 34);
+            subText.setAttribute('text-anchor', 'middle');
+            subText.setAttribute('dominant-baseline', 'central');
+            subText.setAttribute('font-size', '9.5');
+            subText.setAttribute('font-weight', '600');
+            subText.setAttribute('fill', '#475569');
+            subText.textContent = `${stats.totalChecks} / ${stats.maxPossible} checks`;
+            svg.appendChild(subText);
+        }
+
+        function renderGoals(stats) {
+            const key = getMonthKey();
+            ensureCurrentMonthGoals();
+            const goals = state.goalsByMonth[key];
+            const listEl = document.getElementById('goals-list');
+            listEl.innerHTML = '';
+
+            let completedCount = 0;
+
+            if (goals.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-8 text-center text-slate-400 text-sm">
+                        <i class="fa-regular fa-clipboard text-2xl mb-2 block"></i>
+                        Nenhuma meta cadastrada para este mês.
+                    </div>
+                `;
+            }
+
+            goals.forEach(goal => {
+                const target = Number(goal.target) || 1;
+                const isLinked = !!(goal.habitId && state.habits.some(h => h.id === goal.habitId));
+                const current = isLinked ? getGoalCurrentValue(goal) : Math.max(0, Number(goal.current) || 0);
+                const pct = Math.min(100, Math.round((current / target) * 100));
+                const isDone = current >= target;
+                if (isDone) completedCount++;
+
+                const unitLabel = goal.unit ? ` ${escapeHtml(goal.unit)}` : '';
+                const step = target >= 50 ? 5 : 1;
+                const linkedHabit = isLinked ? state.habits.find(h => h.id === goal.habitId) : null;
+
+                const row = document.createElement('div');
+                row.className = `px-5 py-3.5 hover:bg-slate-50/80 transition ${isDone ? 'bg-emerald-50/35' : ''}`;
+                row.innerHTML = `
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-bold text-sm text-royal-800 truncate">${escapeHtml(goal.name)}</span>
+                                ${isDone ? '<i class="fa-solid fa-circle-check text-emerald-500 text-xs" title="Meta concluída!"></i>' : ''}
+                                ${linkedHabit ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-royal-50 text-royal-600 border border-royal-100" title="Sincronizado com a Mandala"><i class="fa-solid fa-link mr-0.5"></i>auto</span>` : ''}
+                            </div>
+                            <div class="mt-1.5 flex items-center gap-2">
+                                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full transition-all duration-300 ${isDone ? 'bg-emerald-500' : 'bg-royal-600'}" style="width: ${pct}%"></div>
+                                </div>
+                                <span class="text-[11px] font-bold ${isDone ? 'text-emerald-600' : 'text-slate-500'} w-9 text-right">${pct}%</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            ${!isLinked ? `
+                                <button data-action="dec" data-id="${goal.id}" data-step="${step}" title="Diminuir" class="no-print w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center transition active:scale-90">
+                                    <i class="fa-solid fa-minus"></i>
+                                </button>
+                            ` : ''}
+                            <div class="min-w-[74px] text-center px-1.5 py-1 rounded-lg bg-royal-50/70 border border-royal-100">
+                                <span class="text-xs font-extrabold text-royal-800">${current}</span>
+                                <span class="text-[11px] font-semibold text-slate-400">/${target}${unitLabel}</span>
+                            </div>
+                            ${!isLinked ? `
+                                <button data-action="inc" data-id="${goal.id}" data-step="${step}" title="Aumentar" class="no-print w-7 h-7 rounded-lg bg-royal-600 hover:bg-royal-700 text-white font-bold text-xs flex items-center justify-center transition active:scale-90">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                            ` : ''}
+                            <button data-action="edit" data-id="${goal.id}" title="Editar meta" class="no-print w-7 h-7 rounded-lg text-slate-400 hover:text-royal-600 hover:bg-royal-50 flex items-center justify-center transition ml-0.5">
+                                <i class="fa-solid fa-pen text-[11px]"></i>
+                            </button>
+                            <button data-action="del" data-id="${goal.id}" title="Remover meta" class="no-print w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
+                                <i class="fa-solid fa-trash text-[11px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                listEl.appendChild(row);
+            });
+
+            document.getElementById('goals-summary-text').textContent =
+                `${completedCount} de ${goals.length} metas concluídas`;
+            document.getElementById('goals-days-left-text').textContent =
+                stats.daysLeft > 0 ? `Faltam ${stats.daysLeft} dias no mês` : 'Mês encerrado';
+
+            listEl.querySelectorAll('button[data-action]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.id;
+                    const action = btn.dataset.action;
+                    const step = Number(btn.dataset.step) || 1;
+                    const targetGoal = goals.find(g => g.id === id);
+                    if (!targetGoal) return;
+
+                    if (action === 'inc') {
+                        targetGoal.current = Number(targetGoal.current) + step;
+                        saveState();
+                        renderGoals(getMonthStats());
+                    } else if (action === 'dec') {
+                        targetGoal.current = Math.max(0, Number(targetGoal.current) - step);
+                        saveState();
+                        renderGoals(getMonthStats());
+                    } else if (action === 'edit') {
+                        openGoalModal(targetGoal);
+                    } else if (action === 'del') {
+                        openConfirmModal(
+                            'Remover meta',
+                            `Deseja remover a meta "${targetGoal.name}" deste mês?`,
+                            () => {
+                                state.goalsByMonth[key] = goals.filter(g => g.id !== id);
+                                saveState();
+                                renderGoals(getMonthStats());
+                            }
+                        );
+                    }
+                });
+            });
+        }
+
+        function renderSettingsForm() {
+            const typeEl = document.getElementById('schedule-type');
+            const startGroup = document.getElementById('schedule-start-group');
+            const customGroup = document.getElementById('schedule-custom-group');
+            const previewEl = document.getElementById('schedule-preview-pill');
+
+            typeEl.value = state.schedule.type;
+            document.getElementById('schedule-start-date').value = state.schedule.startDate || getTodayIso();
+            document.getElementById('schedule-work-days').value = state.schedule.workDays || 4;
+            document.getElementById('schedule-off-days').value = state.schedule.offDays || 2;
+
+            const needsStart = ['4x2', '12x36', 'custom'].includes(typeEl.value);
+            startGroup.classList.toggle('hidden', !needsStart);
+            customGroup.classList.toggle('hidden', typeEl.value !== 'custom');
+
+            const todayStatus = getDayScheduleStatus(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+            if (todayStatus === 'work') {
+                previewEl.innerHTML = 'Hoje está marcado como: <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Dia de Trabalho</span>';
+            } else if (todayStatus === 'off') {
+                previewEl.innerHTML = 'Hoje está marcado como: <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Dia de Folga</span>';
+            } else {
+                previewEl.textContent = 'Nenhum destaque de escala ativo.';
+            }
+        }
+
+        function renderAll() {
+            const stats = getMonthStats();
+            renderHeader(stats);
+            renderTodayView(stats);
+            renderLegend(stats);
+            renderMandala(stats);
+            renderGoals(stats);
+            renderSettingsForm();
+            switchTab(activeTab);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // =====================================================
+        // FRASES MOTIVACIONAIS DO DIA
+        // =====================================================
+        function setQuote(index) {
+            currentQuoteIndex = ((index % DAILY_QUOTES.length) + DAILY_QUOTES.length) % DAILY_QUOTES.length;
+            const q = DAILY_QUOTES[currentQuoteIndex];
+            document.getElementById('modal-quote-text').textContent = `"${q.text}"`;
+            document.getElementById('modal-quote-author').textContent = `— ${q.author}`;
+            document.getElementById('banner-quote-text').textContent = `"${q.text}"`;
+            document.getElementById('banner-quote-author').textContent = `— ${q.author}`;
+        }
+
+        function initDailyQuote() {
+            // Índice determinístico baseado no dia do ano
+            const start = new Date(nowDate.getFullYear(), 0, 0);
+            const dayOfYear = Math.floor((nowDate - start) / (1000 * 60 * 60 * 24));
+            setQuote(dayOfYear % DAILY_QUOTES.length);
+
+            const todayKey = getTodayIso();
+            const lastShown = localStorage.getItem(QUOTE_DATE_KEY);
+            if (lastShown !== todayKey) {
+                const modal = document.getElementById('modal-quote');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                localStorage.setItem(QUOTE_DATE_KEY, todayKey);
+            }
+        }
+
+        function closeQuoteModal() {
+            const modal = document.getElementById('modal-quote');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // =====================================================
+        // MODAIS E CONTROLES
+        // =====================================================
+        function openValueModal(habit, day, year, month) {
+            valueModalContext = { habitId: habit.id, day, year, month };
+            const current = getCellRawValue(habit.id, day, year, month);
+            document.getElementById('value-modal-title').textContent = `${habit.name}`;
+            document.getElementById('value-modal-subtitle').textContent = `Dia ${day} de ${getMonthLabel(year, month)}`;
+            document.getElementById('value-modal-label').textContent = `Quantidade (${habit.unit})`;
+            document.getElementById('value-modal-input').value = (typeof current === 'number' && current > 0) ? current : '';
+
+            const modal = document.getElementById('modal-value');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('value-modal-input').focus(), 80);
+        }
+
+        function closeValueModal() {
+            const modal = document.getElementById('modal-value');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            valueModalContext = null;
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        let tempHabits = [];
+        function openHabitsModal() {
+            tempHabits = structuredClone(state.habits);
+            renderHabitsEditorList();
+            const modal = document.getElementById('modal-habits');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeHabitsModal() {
+            const modal = document.getElementById('modal-habits');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderHabitsEditorList() {
+            const container = document.getElementById('habits-editor-list');
+            container.innerHTML = '';
+
+            tempHabits.forEach((h, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200';
+                row.innerHTML = `
+                    <span class="w-5 text-center text-xs font-extrabold text-slate-400">${idx + 1}</span>
+                    <input type="color" value="${h.color}" data-idx="${idx}" data-field="color" class="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5 flex-shrink-0">
+                    <input type="text" value="${escapeHtml(h.name)}" data-idx="${idx}" data-field="name" placeholder="Nome do hábito" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-royal-600">
+                    <input type="text" value="${escapeHtml(h.unit || '')}" data-idx="${idx}" data-field="unit" placeholder="Un. (km)" class="w-20 px-2.5 py-2 rounded-lg border border-slate-300 text-xs text-center focus:outline-none focus:ring-2 focus:ring-royal-600">
+                    <button type="button" data-remove="${idx}" title="Remover hábito" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition ${tempHabits.length <= 1 ? 'opacity-30 pointer-events-none' : ''}">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+
+            container.querySelectorAll('input').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const idx = Number(e.target.dataset.idx);
+                    const field = e.target.dataset.field;
+                    tempHabits[idx][field] = e.target.value;
+                });
+            });
+
+            container.querySelectorAll('button[data-remove]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.remove);
+                    if (tempHabits.length > 1) {
+                        tempHabits.splice(idx, 1);
+                        renderHabitsEditorList();
+                    }
+                });
+            });
+        }
+
+        function openGoalModal(goal = null) {
+            const habitSelect = document.getElementById('goal-input-habit');
+            habitSelect.innerHTML = '<option value="">Sem vínculo (controle manual)</option>';
+            state.habits.forEach((h, i) => {
+                const opt = document.createElement('option');
+                opt.value = h.id;
+                opt.textContent = `${i + 1}. ${h.name}${h.unit ? ` (${h.unit})` : ''}`;
+                habitSelect.appendChild(opt);
+            });
+
+            document.getElementById('modal-goal-title').textContent = goal ? 'Editar Meta' : 'Nova Meta do Mês';
+            document.getElementById('goal-edit-id').value = goal ? goal.id : '';
+            document.getElementById('goal-input-name').value = goal ? goal.name : '';
+            document.getElementById('goal-input-target').value = goal ? goal.target : '';
+            document.getElementById('goal-input-unit').value = goal ? goal.unit : '';
+            document.getElementById('goal-input-habit').value = goal && goal.habitId ? goal.habitId : '';
+            document.getElementById('goal-input-current').value = goal ? goal.current : 0;
+
+            toggleManualCurrentVisibility();
+
+            const modal = document.getElementById('modal-goal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('goal-input-name').focus();
+        }
+
+        function toggleManualCurrentVisibility() {
+            const isLinked = !!document.getElementById('goal-input-habit').value;
+            document.getElementById('goal-manual-current-group').classList.toggle('hidden', isLinked);
+        }
+
+        function closeGoalModal() {
+            const modal = document.getElementById('modal-goal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function showBackupFeedback(message, isSuccess = true) {
+            const el = document.getElementById('backup-feedback');
+            el.textContent = message;
+            el.className = `mt-4 px-4 py-3 rounded-xl text-sm font-semibold ${
+                isSuccess
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+            }`;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 5000);
+        }
+
+        // Inicialização de Eventos
+        function bindEvents() {
+            // Navegação por abas
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // Navegação de Mês
+            document.getElementById('btn-prev-month').addEventListener('click', () => {
+                state.month--;
+                if (state.month < 0) { state.month = 11; state.year--; }
+                ensureCurrentMonthGoals();
+                saveState();
+                renderAll();
+            });
+
+            document.getElementById('btn-next-month').addEventListener('click', () => {
+                state.month++;
+                if (state.month > 11) { state.month = 0; state.year++; }
+                ensureCurrentMonthGoals();
+                saveState();
+                renderAll();
+            });
+
+            document.getElementById('btn-reset-highlight').addEventListener('click', () => {
+                highlightedHabitId = null;
+                renderAll();
+            });
+
+            document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+            document.getElementById('btn-clear-month').addEventListener('click', () => {
+                openConfirmModal(
+                    `Limpar ${getMonthLabel()}?`,
+                    'Todas as marcações da mandala deste mês serão apagadas. Suas metas serão mantidas.',
+                    () => {
+                        delete state.checks[getMonthKey()];
+                        saveState();
+                        renderAll();
+                    }
+                );
+            });
+
+            // Frase motivacional
+            document.getElementById('btn-open-quote-modal').addEventListener('click', () => {
+                setQuote(currentQuoteIndex + 1);
+                const modal = document.getElementById('modal-quote');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+            document.getElementById('btn-next-quote').addEventListener('click', () => setQuote(currentQuoteIndex + 1));
+            document.getElementById('btn-start-day').addEventListener('click', closeQuoteModal);
+
+            // Modal de Valor (km / unidades)
+            document.getElementById('btn-close-value-modal').addEventListener('click', closeValueModal);
+            document.getElementById('btn-cancel-value').addEventListener('click', closeValueModal);
+            document.getElementById('btn-remove-value').addEventListener('click', () => {
+                if (valueModalContext) {
+                    setCellValue(valueModalContext.habitId, valueModalContext.day, null, valueModalContext.year, valueModalContext.month);
+                }
+                closeValueModal();
+            });
+            document.getElementById('form-value').addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!valueModalContext) return;
+                const val = Number(document.getElementById('value-modal-input').value);
+                setCellValue(
+                    valueModalContext.habitId,
+                    valueModalContext.day,
+                    val > 0 ? val : null,
+                    valueModalContext.year,
+                    valueModalContext.month
+                );
+                closeValueModal();
+            });
+
+            // Modal Confirmação
+            document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
+            document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+                if (typeof confirmCallback === 'function') confirmCallback();
+                closeConfirmModal();
+            });
+
+            // Modal Hábitos
+            document.getElementById('btn-open-habits-modal').addEventListener('click', openHabitsModal);
+            document.getElementById('btn-close-habits-modal').addEventListener('click', closeHabitsModal);
+            document.getElementById('btn-cancel-habits').addEventListener('click', closeHabitsModal);
+            document.getElementById('btn-add-habit-row').addEventListener('click', () => {
+                const palette = ['#0038A8', '#0284C7', '#059669', '#7C3AED', '#D97706', '#DC2626', '#0891B2'];
+                tempHabits.push({
+                    id: `h_${Date.now()}`,
+                    name: 'Novo Hábito',
+                    color: palette[tempHabits.length % palette.length],
+                    unit: ''
+                });
+                renderHabitsEditorList();
+            });
+            document.getElementById('btn-save-habits').addEventListener('click', () => {
+                state.habits = tempHabits.map(h => ({
+                    ...h,
+                    name: h.name.trim() || 'Hábito',
+                    unit: (h.unit || '').trim()
+                }));
+                if (highlightedHabitId && !state.habits.some(h => h.id === highlightedHabitId)) {
+                    highlightedHabitId = null;
+                }
+                saveState();
+                closeHabitsModal();
+                renderAll();
+            });
+
+            // Modal Meta
+            document.getElementById('btn-add-goal').addEventListener('click', () => openGoalModal(null));
+            document.getElementById('btn-close-goal-modal').addEventListener('click', closeGoalModal);
+            document.getElementById('btn-cancel-goal').addEventListener('click', closeGoalModal);
+            document.getElementById('goal-input-habit').addEventListener('change', toggleManualCurrentVisibility);
+            document.getElementById('form-goal').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const key = getMonthKey();
+                ensureCurrentMonthGoals();
+                const editId = document.getElementById('goal-edit-id').value;
+                const name = document.getElementById('goal-input-name').value.trim();
+                const target = Number(document.getElementById('goal-input-target').value) || 1;
+                const unit = document.getElementById('goal-input-unit').value.trim();
+                const habitId = document.getElementById('goal-input-habit').value;
+                const current = Math.max(0, Number(document.getElementById('goal-input-current').value) || 0);
+
+                if (editId) {
+                    const g = state.goalsByMonth[key].find(item => item.id === editId);
+                    if (g) {
+                        g.name = name;
+                        g.target = target;
+                        g.unit = unit;
+                        g.habitId = habitId;
+                        g.current = current;
+                    }
+                } else {
+                    state.goalsByMonth[key].push({
+                        id: `g_${Date.now()}`,
+                        name,
+                        target,
+                        unit,
+                        habitId,
+                        current
+                    });
+                }
+                saveState();
+                closeGoalModal();
+                renderGoals(getMonthStats());
+            });
+
+            // Configurações de Escala
+            document.getElementById('schedule-type').addEventListener('change', (e) => {
+                const val = e.target.value;
+                const needsStart = ['4x2', '12x36', 'custom'].includes(val);
+                document.getElementById('schedule-start-group').classList.toggle('hidden', !needsStart);
+                document.getElementById('schedule-custom-group').classList.toggle('hidden', val !== 'custom');
+            });
+
+            document.getElementById('btn-save-schedule').addEventListener('click', () => {
+                state.schedule = {
+                    type: document.getElementById('schedule-type').value,
+                    startDate: document.getElementById('schedule-start-date').value || getTodayIso(),
+                    workDays: Math.max(1, Number(document.getElementById('schedule-work-days').value) || 4),
+                    offDays: Math.max(1, Number(document.getElementById('schedule-off-days').value) || 2)
+                };
+                saveState();
+                renderAll();
+                showBackupFeedback('Escala salva e aplicada na Mandala e no Check-in de Hoje!', true);
+            });
+
+            // Backup JSON: Exportar
+            document.getElementById('btn-export-backup').addEventListener('click', () => {
+                try {
+                    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `habitos-backup-${getTodayIso()}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                    showBackupFeedback('Backup exportado com sucesso! Guarde o arquivo em local seguro.', true);
+                } catch (err) {
+                    showBackupFeedback('Erro ao exportar backup: ' + err.message, false);
+                }
+            });
+
+            // Backup JSON: Importar
+            document.getElementById('input-import-backup').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const parsed = JSON.parse(ev.target.result);
+                        if (!parsed || !Array.isArray(parsed.habits)) {
+                            throw new Error('Arquivo JSON inválido.');
+                        }
+                        state = {
+                            year: typeof parsed.year === 'number' ? parsed.year : nowDate.getFullYear(),
+                            month: typeof parsed.month === 'number' ? parsed.month : nowDate.getMonth(),
+                            habits: parsed.habits.map(h => ({ unit: '', ...h })),
+                            checks: parsed.checks || {},
+                            goalsByMonth: parsed.goalsByMonth || {},
+                            schedule: parsed.schedule || { type: 'none', workDays: 4, offDays: 2, startDate: getTodayIso() }
+                        };
+                        ensureCurrentMonthGoals();
+                        saveState();
+                        renderAll();
+                        showBackupFeedback('Backup restaurado com sucesso!', true);
+                    } catch (err) {
+                        showBackupFeedback('Não foi possível importar o arquivo: ' + err.message, false);
+                    } finally {
+                        e.target.value = '';
+                    }
+                };
+                reader.readAsText(file);
+            });
+        }
+
+        // Boot da Aplicação
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            bindEvents();
+            renderAll();
+            initDailyQuote();
+        });
+    </script>
+</body>
+</html>
