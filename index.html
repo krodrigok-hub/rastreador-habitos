@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#1e3a8a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Rastreador de Hábitos & Desenvolvimento — @kobs_rodrigo</title>
+  <title>Rastreador de Hábitos & Desenvolvimento — Rodrigo Kobs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -124,27 +125,27 @@
   </style>
 </head>
 <body data-theme="royal">
+  <!-- Top Authentication Bar -->
+  <div id="auth-bar" class="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-slate-950 text-slate-100 text-xs sm:text-sm no-print">
+    <span id="auth-user-label" class="font-medium truncate">Modo offline (não conectado)</span>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="btn-open-mentor" onclick="openMentorModal()" class="hidden px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-bold hover:bg-amber-300 transition">
+        Painel do Mentor
+      </button>
+      <button id="btn-open-auth" onclick="openAuthModal()" class="px-3 py-1.5 rounded-lg bg-sky-400 text-slate-950 font-bold hover:bg-sky-300 transition">
+        Entrar
+      </button>
+      <button id="btn-logout" onclick="logoutSupabase()" class="hidden px-3 py-1.5 rounded-lg bg-slate-700 text-slate-100 font-semibold hover:bg-slate-600 transition">
+        Sair
+      </button>
+    </div>
+  </div>
+
   <!-- Toast Feedback -->
   <div id="toast" class="px-4 py-2.5 rounded-full text-sm font-semibold shadow-lg app-accent-bg"></div>
 
   <!-- Header -->
-  <header class="sticky top-0 z-40 app-surface border-b backdrop-blur-md bg-opacity-95 no-print">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl app-accent-bg flex items-center justify-center shrink-0 shadow-sm">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <circle cx="12" cy="12" r="9" stroke-dasharray="42 14"></circle>
-            <circle cx="12" cy="12" r="5" stroke-dasharray="22 9"></circle>
-            <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <h1 class="text-sm sm:text-base font-extrabold leading-tight truncate">Rastreador de Hábitos</h1>
-          <p class="text-[11px] app-muted truncate">Desenvolvimento • @kobs_rodrigo</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
+  <header class="sticky top-[44px] sm:top-[48px] z-40 app-surface border-b backdrop-blur-md bg-opacity-95 no-print">
         <button onclick="openQuoteModal(true)" title="Frase do Dia" class="p-2 rounded-xl app-surface-2 hover:opacity-80 transition">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 2l2.4 7.2H22l-6 4.6 2.3 7.2L12 16.4 5.7 21l2.3-7.2-6-4.6h7.6z"/>
@@ -312,6 +313,7 @@
             <h3 class="text-sm font-bold mt-1.5">Livros Recomendados para Hábitos</h3>
           </div>
         </div>
+        <div id="mentor-inbox-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         <div id="recommended-books-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </div>
     </section>
@@ -607,7 +609,63 @@
     </div>
   </div>
 
+  <!-- MODAL: Auth (Login / Signup) -->
+  <div id="auth-modal" class="modal-overlay hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="app-surface rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Acessar Rastreador</h3>
+        <button onclick="closeModal('auth-modal')" class="p-1.5 rounded-lg app-surface-2 text-xs font-bold">✕</button>
+      </div>
+      <input id="auth-name" type="text" class="app-input" placeholder="Seu nome (para cadastro)" />
+      <input id="auth-email" type="email" class="app-input" placeholder="Seu e-mail" />
+      <input id="auth-password" type="password" class="app-input" placeholder="Sua senha (mín. 6 caracteres)" />
+      <div class="flex gap-2 pt-1">
+        <button id="btn-login" onclick="loginSupabase()" class="flex-1 py-2.5 rounded-xl text-xs font-bold app-accent-bg">Entrar</button>
+        <button id="btn-signup" onclick="signupSupabase()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white">Criar conta</button>
+      </div>
+      <p id="auth-msg" class="text-xs font-semibold text-red-500 min-h-[16px]"></p>
+      <button onclick="closeModal('auth-modal')" class="w-full text-xs app-muted py-1">Continuar offline por enquanto</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Mentor Dashboard -->
+  <div id="mentor-modal" class="modal-overlay hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="rounded-3xl p-5 max-w-2xl w-full max-h-[90vh] overflow-y-auto bg-slate-900 text-slate-100 border border-slate-700 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-amber-400">Painel do Mentor — Rodrigo Kobs</h3>
+        <button onclick="closeModal('mentor-modal')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-bold">Fechar</button>
+      </div>
+
+      <div id="mentor-students-list" class="grid gap-2.5"></div>
+
+      <div class="border-t border-slate-700 pt-4 space-y-2.5">
+        <h4 class="text-sm font-bold">Sugerir Livro (Sugestão de Rodrigo Kobs)</h4>
+        <select id="rec-student" class="w-full p-2.5 rounded-xl bg-slate-800 text-slate-100 border border-slate-600 text-xs"></select>
+        <input id="rec-title" type="text" class="w-full p-2.5 rounded-xl bg-slate-800 text-slate-100 border border-slate-600 text-xs" placeholder="Título do livro" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="rec-author" type="text" class="w-full p-2.5 rounded-xl bg-slate-800 text-slate-100 border border-slate-600 text-xs" placeholder="Autor(a)" />
+          <input id="rec-pages" type="number" min="1" class="w-full p-2.5 rounded-xl bg-slate-800 text-slate-100 border border-slate-600 text-xs" placeholder="Total de páginas" />
+        </div>
+        <textarea id="rec-note" rows="2" class="w-full p-2.5 rounded-xl bg-slate-800 text-slate-100 border border-slate-600 text-xs" placeholder="Por que você indica este livro?"></textarea>
+        <div class="flex items-center gap-3">
+          <button id="btn-send-rec" onclick="sendBookRecommendation()" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold hover:bg-amber-300">Enviar Sugestão</button>
+          <span id="rec-msg" class="text-xs font-semibold text-emerald-400"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const SUPABASE_URL = 'https://ebbatbqkhkxfoxpmvluq.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_9nShCfEEJZ4TcBeZZY_yZQ_44HjEhsU';
+    const sb = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    let currentUser = null;
+    let currentProfile = null;
+    let mentorRecommendationsInbox = [];
+
     const STORAGE_KEY = 'rastreador_habitos_kobs_v1';
     const TODAY = new Date();
     const TODAY_STR = toDateStr(TODAY);
@@ -706,6 +764,323 @@
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      if (currentUser && sb) {
+        syncStateToSupabase().catch(() => {});
+      }
+    }
+
+    function openAuthModal() {
+      const el = document.getElementById('auth-msg');
+      if (el) { el.textContent = ''; el.className = 'text-xs font-semibold text-red-500 min-h-[16px]'; }
+      document.getElementById('auth-modal')?.classList.remove('hidden');
+    }
+
+    async function loginSupabase() {
+      if (!sb) return;
+      const email = document.getElementById('auth-email')?.value?.trim() || '';
+      const password = document.getElementById('auth-password')?.value || '';
+      const msg = document.getElementById('auth-msg');
+      if (msg) { msg.className = 'text-xs font-semibold text-slate-500 min-h-[16px]'; msg.textContent = 'Entrando...'; }
+
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          if (msg) { msg.className = 'text-xs font-semibold text-red-500 min-h-[16px]'; msg.textContent = error.message; }
+          return;
+        }
+        closeModal('auth-modal');
+        await refreshAuthUI();
+        showToast('Conectado ao Supabase!');
+      } catch (err) {
+        if (msg) { msg.className = 'text-xs font-semibold text-red-500 min-h-[16px]'; msg.textContent = err?.message || 'Erro ao entrar.'; }
+      }
+    }
+
+    async function signupSupabase() {
+      if (!sb) return;
+      const full_name = document.getElementById('auth-name')?.value?.trim() || 'Aluno';
+      const email = document.getElementById('auth-email')?.value?.trim() || '';
+      const password = document.getElementById('auth-password')?.value || '';
+      const msg = document.getElementById('auth-msg');
+      if (msg) { msg.className = 'text-xs font-semibold text-slate-500 min-h-[16px]'; msg.textContent = 'Criando conta...'; }
+
+      try {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) {
+          if (msg) { msg.className = 'text-xs font-semibold text-red-500 min-h-[16px]'; msg.textContent = error.message; }
+          return;
+        }
+        if (data?.user) {
+          await sb.from('profiles').upsert({
+            id: data.user.id,
+            full_name,
+            role: 'student',
+            mandala_style: state.mandalaStyle || 'classic',
+            color_palette: state.theme || 'royal'
+          }, { onConflict: 'id' });
+        }
+        if (msg) {
+          msg.className = 'text-xs font-semibold text-emerald-600 min-h-[16px]';
+          msg.textContent = 'Conta criada! Verifique seu e-mail se a confirmação estiver ativa.';
+        }
+        await refreshAuthUI();
+      } catch (err) {
+        if (msg) { msg.className = 'text-xs font-semibold text-red-500 min-h-[16px]'; msg.textContent = err?.message || 'Erro ao cadastrar.'; }
+      }
+    }
+
+    async function logoutSupabase() {
+      if (!sb) return;
+      await sb.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      mentorRecommendationsInbox = [];
+      await refreshAuthUI();
+      showToast('Sessão encerrada.');
+    }
+
+    async function refreshAuthUI() {
+      const label = document.getElementById('auth-user-label');
+      const btnOpenAuth = document.getElementById('btn-open-auth');
+      const btnLogout = document.getElementById('btn-logout');
+      const btnMentor = document.getElementById('btn-open-mentor');
+
+      if (!sb) {
+        if (label) label.textContent = 'Modo offline (SDK indisponível)';
+        return;
+      }
+
+      try {
+        const { data } = await sb.auth.getSession();
+        currentUser = data?.session?.user || null;
+
+        if (!currentUser) {
+          currentProfile = null;
+          if (label) label.textContent = 'Modo offline (entre para sincronizar)';
+          btnOpenAuth?.classList.remove('hidden');
+          btnLogout?.classList.add('hidden');
+          btnMentor?.classList.add('hidden');
+          return;
+        }
+
+        const { data: profile } = await sb
+          .from('profiles')
+          .select('*')
+          .eq('id', currentUser.id)
+          .maybeSingle();
+
+        currentProfile = profile || { id: currentUser.id, full_name: currentUser.email, role: 'student' };
+        const roleLabel = currentProfile.role === 'mentor' ? 'Mentor' : 'Aluno';
+        if (label) label.textContent = `Conectado: ${currentProfile.full_name || currentUser.email} (${roleLabel})`;
+        btnOpenAuth?.classList.add('hidden');
+        btnLogout?.classList.remove('hidden');
+        if (currentProfile.role === 'mentor') {
+          btnMentor?.classList.remove('hidden');
+        } else {
+          btnMentor?.classList.add('hidden');
+        }
+
+        await loadStudentMentorRecommendations();
+        if (activeTab === 'books') renderBooks();
+      } catch {
+        if (label) label.textContent = 'Modo offline (falha na sessão)';
+      }
+    }
+
+    async function loadStudentMentorRecommendations() {
+      if (!sb || !currentUser) {
+        mentorRecommendationsInbox = [];
+        return;
+      }
+      try {
+        const { data, error } = await sb
+          .from('student_book_recommendations')
+          .select('id, status, sent_at, book_recommendations(id, title, author, total_pages, category, mentor_note, recommended_by_label)')
+          .eq('student_user_id', currentUser.id)
+          .eq('status', 'suggested');
+
+        if (!error && Array.isArray(data)) {
+          mentorRecommendationsInbox = data;
+        }
+      } catch {
+        mentorRecommendationsInbox = [];
+      }
+    }
+
+    async function acceptMentorRecommendation(itemId) {
+      const item = mentorRecommendationsInbox.find(x => x.id === itemId);
+      const rec = item?.book_recommendations;
+      if (!item || !rec) return;
+
+      const totalPages = Math.max(1, Number(rec.total_pages) || 200);
+      const newBook = {
+        id: uid('bk'),
+        title: rec.title,
+        author: rec.author || '',
+        totalPages,
+        currentPage: 0,
+        category: rec.category || 'Mentoria',
+        targetDate: toDateStr(new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0)),
+        status: 'reading',
+        origin: rec.recommended_by_label || 'Sugestão de Rodrigo Kobs'
+      };
+      state.books.unshift(newBook);
+      saveState();
+
+      if (sb && currentUser) {
+        try {
+          const { data: insertedBook } = await sb.from('books').insert({
+            user_id: currentUser.id,
+            title: rec.title,
+            author: rec.author || null,
+            total_pages: totalPages,
+            current_page: 0,
+            category: rec.category || 'Mentoria',
+            status: 'reading',
+            origin_type: 'mentor_suggestion',
+            origin_label: rec.recommended_by_label || 'Sugestão de Rodrigo Kobs'
+          }).select('id').maybeSingle();
+
+          await sb.from('student_book_recommendations')
+            .update({ status: 'accepted', accepted_book_id: insertedBook?.id || null, responded_at: new Date().toISOString() })
+            .eq('id', itemId);
+        } catch {}
+      }
+
+      mentorRecommendationsInbox = mentorRecommendationsInbox.filter(x => x.id !== itemId);
+      renderBooks();
+      showToast(`"${rec.title}" adicionado à estante!`);
+    }
+
+    async function openMentorModal() {
+      document.getElementById('mentor-modal')?.classList.remove('hidden');
+      await loadMentorDashboard();
+    }
+
+    async function loadMentorDashboard() {
+      const listEl = document.getElementById('mentor-students-list');
+      const selectEl = document.getElementById('rec-student');
+      if (!listEl || !selectEl) return;
+
+      if (!sb || !currentUser) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400">Conecte-se como mentor para carregar alunos.</p>';
+        return;
+      }
+
+      listEl.innerHTML = '<p class="text-xs text-slate-400">Carregando alunos...</p>';
+      selectEl.innerHTML = '';
+
+      try {
+        const { data: students, error } = await sb
+          .from('profiles')
+          .select('id, full_name, created_at')
+          .eq('mentor_id', currentUser.id)
+          .order('full_name');
+
+        if (error) {
+          listEl.innerHTML = `<p class="text-xs text-red-400">Erro: ${error.message}</p>`;
+          return;
+        }
+
+        if (!students || students.length === 0) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400">Nenhum aluno vinculado ao seu ID de mentor ainda.</p>';
+          return;
+        }
+
+        listEl.innerHTML = '';
+        for (const s of students) {
+          const [{ count: booksCount }, { count: workoutsCount }, { count: studiesCount }] = await Promise.all([
+            sb.from('books').select('*', { count: 'exact', head: true }).eq('user_id', s.id),
+            sb.from('workout_sessions').select('*', { count: 'exact', head: true }).eq('user_id', s.id),
+            sb.from('study_sessions').select('*', { count: 'exact', head: true }).eq('user_id', s.id)
+          ]);
+
+          const card = document.createElement('div');
+          card.className = 'bg-slate-800 p-3 rounded-xl border border-slate-700';
+          card.innerHTML = `
+            <div class="font-bold text-sm">${s.full_name || 'Aluno'}</div>
+            <div class="text-xs text-slate-300 mt-1">
+              Livros: ${booksCount ?? 0} &nbsp;|&nbsp; Treinos: ${workoutsCount ?? 0} &nbsp;|&nbsp; Sessões de estudo: ${studiesCount ?? 0}
+            </div>
+          `;
+          listEl.appendChild(card);
+
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = s.full_name || s.id;
+          selectEl.appendChild(opt);
+        }
+      } catch (err) {
+        listEl.innerHTML = `<p class="text-xs text-red-400">Erro ao carregar painel: ${err?.message || ''}</p>`;
+      }
+    }
+
+    async function sendBookRecommendation() {
+      const msg = document.getElementById('rec-msg');
+      if (!sb || !currentUser) {
+        if (msg) msg.textContent = 'Faça login como mentor.';
+        return;
+      }
+
+      const studentId = document.getElementById('rec-student')?.value || '';
+      const title = document.getElementById('rec-title')?.value?.trim() || '';
+      const author = document.getElementById('rec-author')?.value?.trim() || '';
+      const total_pages = parseInt(document.getElementById('rec-pages')?.value || '', 10) || null;
+      const mentor_note = document.getElementById('rec-note')?.value?.trim() || '';
+
+      if (!studentId || !title) {
+        if (msg) { msg.className = 'text-xs font-semibold text-red-400'; msg.textContent = 'Escolha o aluno e informe o título.'; }
+        return;
+      }
+
+      try {
+        const { data: rec, error: recErr } = await sb
+          .from('book_recommendations')
+          .insert({
+            mentor_user_id: currentUser.id,
+            recommended_by_label: 'Sugestão de Rodrigo Kobs',
+            title,
+            author: author || null,
+            total_pages,
+            mentor_note: mentor_note || null
+          })
+          .select('id')
+          .single();
+
+        if (recErr) {
+          if (msg) { msg.className = 'text-xs font-semibold text-red-400'; msg.textContent = recErr.message; }
+          return;
+        }
+
+        const { error: linkErr } = await sb
+          .from('student_book_recommendations')
+          .insert({
+            recommendation_id: rec.id,
+            student_user_id: studentId,
+            status: 'suggested'
+          });
+
+        if (linkErr) {
+          if (msg) { msg.className = 'text-xs font-semibold text-red-400'; msg.textContent = linkErr.message; }
+          return;
+        }
+
+        if (msg) { msg.className = 'text-xs font-semibold text-emerald-400'; msg.textContent = 'Sugestão enviada!'; }
+        document.getElementById('rec-title').value = '';
+        document.getElementById('rec-author').value = '';
+        document.getElementById('rec-pages').value = '';
+        document.getElementById('rec-note').value = '';
+      } catch (err) {
+        if (msg) { msg.className = 'text-xs font-semibold text-red-400'; msg.textContent = err?.message || 'Erro ao enviar.'; }
+      }
+    }
+
+    async function syncStateToSupabase() {
+      if (!sb || !currentUser) return;
+      await sb.from('profiles').update({
+        mandala_style: state.mandalaStyle || 'classic',
+        color_palette: state.theme || 'royal'
+      }).eq('id', currentUser.id);
     }
 
     function toDateStr(d) {
@@ -1074,6 +1449,24 @@
       }).join('') || `<p class="text-xs app-muted col-span-2 text-center py-6">Nenhum livro cadastrado ainda.</p>`;
 
       const recList = document.getElementById('recommended-books-list');
+      const inboxList = document.getElementById('mentor-inbox-list');
+
+      if (inboxList) {
+        inboxList.innerHTML = mentorRecommendationsInbox.map(item => {
+          const r = item.book_recommendations || {};
+          return `
+            <div class="rounded-xl p-3 border-2 border-amber-400/60 app-surface-2 flex flex-col justify-between gap-2">
+              <div>
+                <span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-300 text-slate-950 mb-1">★ ${r.recommended_by_label || 'Sugestão de Rodrigo Kobs'}</span>
+                <p class="font-bold text-xs">${r.title || 'Livro'} <span class="font-normal app-muted">${r.author ? '— ' + r.author : ''}</span></p>
+                ${r.mentor_note ? `<p class="text-[11px] app-muted mt-0.5">${r.mentor_note}</p>` : ''}
+              </div>
+              <button onclick="acceptMentorRecommendation('${item.id}')" class="self-start text-[11px] font-bold px-3 py-1.5 rounded-lg app-accent-bg">Aceitar sugestão</button>
+            </div>
+          `;
+        }).join('');
+      }
+
       recList.innerHTML = RECOMMENDED_BOOKS.map(r => `
         <div class="app-surface-2 rounded-xl p-3 flex flex-col justify-between gap-2">
           <div>
@@ -1608,11 +2001,17 @@
     }
 
     /* ---------- INIT ---------- */
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       setTheme(state.theme || 'royal');
       switchTab('today');
       initDailyQuote();
       checkReminderBanner();
+      await refreshAuthUI();
+      if (sb) {
+        sb.auth.onAuthStateChange(() => {
+          refreshAuthUI().catch(() => {});
+        });
+      }
     });
   </script>
 </body>
