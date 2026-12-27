@@ -1,4 +1,4 @@
-const CACHE_NAME = 'habitos-mandala-v2';
+const CACHE_NAME = 'habitos-mandala-v3';
 const ASSETS = [
   './',
   './index.html',
